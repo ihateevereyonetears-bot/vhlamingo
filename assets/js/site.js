@@ -35,9 +35,33 @@ if(run){
   addEventListener('resize',fit); addEventListener('load',fit); fit();
 }
 
-// metrika goals
-const YM=(document.querySelector('meta[name="ym-id"]')||{}).content;
-const goal=n=>{try{if(YM&&window.ym)ym(+YM,'reachGoal',n);}catch(e){}};
+// Start the counter after the visitor acknowledges the cookie notice.
+const counterId = 114824651;
+function startMetrika() {
+  const tagUrl = 'https://mc.yandex.ru/metrika/tag.js?id=' + counterId;
+  if (Array.from(document.scripts).some(script => script.src === tagUrl)) return;
+  window.ym = window.ym || function () {
+    (window.ym.a = window.ym.a || []).push(arguments);
+  };
+  window.ym.l = window.ym.l || Date.now();
+  const tag = document.createElement('script');
+  tag.async = true;
+  tag.src = tagUrl;
+  document.head.appendChild(tag);
+  window.ym(counterId, 'init', {
+    ssr: true,
+    webvisor: true,
+    clickmap: true,
+    ecommerce: 'dataLayer',
+    referrer: document.referrer,
+    url: location.href,
+    accurateTrackBounce: true,
+    trackLinks: true
+  });
+}
+const goal = name => {
+  if (window.ym) window.ym(counterId, 'reachGoal', name);
+};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goal]');if(a&&!a.classList.contains('off'))goal(a.dataset.goal);});
 
 // menu: order builder for delivery
@@ -68,8 +92,13 @@ if(bar){
 const ck=document.getElementById('cookie');
 if(ck){
   let seen=false;try{seen=localStorage.getItem('ck')==='1';}catch(e){}
-  if(!seen)ck.hidden=false;
-  document.getElementById('cookie-ok').addEventListener('click',()=>{ck.hidden=true;try{localStorage.setItem('ck','1');}catch(e){}});
+  if (seen) startMetrika();
+  else ck.hidden = false;
+  document.getElementById('cookie-ok').addEventListener('click', () => {
+    ck.hidden = true;
+    try { localStorage.setItem('ck','1'); } catch(e) {}
+    startMetrika();
+  });
 }
 
 // photos: lightbox
